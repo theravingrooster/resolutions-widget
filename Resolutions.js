@@ -1,8 +1,8 @@
 // Variables used by Scriptable.
 // icon-color: #C4843A; icon-glyph: book;
 //
-// Static bookshelf widget. No logging.
-// Paste into Scriptable, name it Resolutions, add a Large Scriptable widget,
+// Static bookshelf widget. Horizontal (medium) size.
+// Paste into Scriptable, name it Resolutions, add a Medium Scriptable widget,
 // and set the script to Resolutions.
 
 const INK = "#1A120C"
@@ -138,15 +138,15 @@ function drawMedium() {
   fillBox(ctx, 4, 4, W - 8, 12, WOOD)
   strokeBox(ctx, 4, 4, W - 8, 12, INK, 2)
 
-  fillBox(ctx, 28, 22, W - 56, 100, PAPER)
-  strokeBox(ctx, 28, 22, W - 56, 100, INK, 3)
-  ctx.setFont(Font.boldSystemFont(13))
+  fillBox(ctx, 24, 20, W - 48, 108, PAPER)
+  strokeBox(ctx, 24, 20, W - 48, 108, INK, 3)
+  ctx.setFont(Font.boldSystemFont(14))
   ctx.setTextColor(paint(INK))
   ctx.setTextAlignedLeft()
-  let y = 28
+  let y = 26
   for (let i = 0; i < LINES.length; i++) {
-    ctx.drawTextInRect("•  " + LINES[i], new Rect(36, y, W - 72, 30))
-    y += 30
+    ctx.drawTextInRect("•  " + LINES[i], new Rect(32, y, W - 64, 32))
+    y += 32
   }
   return ctx.getImage()
 }
@@ -183,11 +183,11 @@ function drawSmall() {
 }
 
 function buildWidget(family) {
-  const kind = family || config.widgetFamily || "large"
+  const kind = family || config.widgetFamily || "medium"
   const widget = new ListWidget()
   if (kind === "small") widget.backgroundImage = drawSmall()
-  else if (kind === "medium") widget.backgroundImage = drawMedium()
-  else widget.backgroundImage = drawLarge()
+  else if (kind === "large") widget.backgroundImage = drawLarge()
+  else widget.backgroundImage = drawMedium()
   widget.setPadding(0, 0, 0, 0)
   widget.addSpacer()
   widget.refreshAfterDate = new Date(Date.now() + 60 * 60 * 1000)
@@ -207,8 +207,8 @@ try {
   if (config.runsInWidget) {
     Script.setWidget(buildWidget())
   } else {
-    const w = buildWidget("large")
-    await w.presentLarge()
+    const w = buildWidget("medium")
+    await w.presentMedium()
   }
 } catch (error) {
   if (config.runsInWidget) Script.setWidget(errorWidget(error))
