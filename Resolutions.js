@@ -1,23 +1,39 @@
 // Variables used by Scriptable.
-// icon-color: #FFFFFF; icon-glyph: book;
+// icon-color: #C4843A; icon-glyph: book;
 //
-// Book counter — white on black, large serif number.
-//
-// 1. Install Scriptable (free) from the App Store.
-// 2. Tap +, paste this whole file, name the script Resolutions.
-// 3. Home Screen: long-press, tap +, search Scriptable, pick Large.
-// 4. Long-press the new widget → Edit Widget → Script: Resolutions.
-// Tap the widget to log a book. The tile can take a few minutes to catch up.
+// Cartoon bookshelf book counter. Use the Large widget.
+// Paste into Scriptable, name it Resolutions, then add a Large Scriptable widget
+// and set its script to Resolutions. Tap the widget to log a book.
 
 const GOAL = 70
 const START = new Date(2027, 0, 1)
 const END = new Date(2027, 5, 13)
 const FILE = "resolutions-2027.json"
-const WHITE = new Color("#FFFFFF")
-const DIM = new Color("#FFFFFF", 0.72)
-const TRACK = new Color("#FFFFFF", 0.22)
 
-const NOTES = ["Stretch multiple times a week", "Learn acupressure points and uses"]
+const INK = "#1A120C"
+const WOOD = "#C4843A"
+const WOOD_DARK = "#8A5424"
+const WOOD_DEEP = "#5C3818"
+const HIGH = "#E8B56A"
+const WALL = "#F4D7A4"
+const BACK = "#F8E6C4"
+const PAPER = "#FFF8EC"
+const STRIPE = "#FFF6E4"
+
+const BOOKS = [
+  ["#C43838", "#F0D78A"],
+  ["#2C4C86", "#E8E0C8"],
+  ["#E0B23C", "#8A3A2A"],
+  ["#3D6B4A", "#F0D78A"],
+  ["#F4E6C8", "#C43838"],
+  ["#7A3048", "#E0B23C"],
+  ["#D06A32", "#FFF8EC"],
+  ["#3E7580", "#F0D78A"],
+  ["#243056", "#C43838"],
+  ["#EFE6D4", "#2C4C86"],
+  ["#A84828", "#F0D78A"],
+  ["#4E6A34", "#FFF8EC"],
+]
 
 function storePath() {
   const fm = FileManager.local()
@@ -74,241 +90,199 @@ function pace(count, now) {
   const elapsed = Math.min(span, Math.max(0, daysBetween(START, today)))
   const expected = (GOAL * elapsed) / span
   const status = count + 0.05 >= expected ? "On pace" : "Behind"
-  return status + "  ·  " + perWeek.toFixed(1) + " a week"
+  return status + " · " + perWeek.toFixed(1) + " a week"
 }
 
-function face(size, weight) {
-  if (weight === "bold") return new Font("Georgia-Bold", size)
-  if (weight === "italic") return new Font("Georgia-Italic", size)
-  return new Font("Georgia", size)
+function paint(hex) {
+  return new Color(hex)
 }
 
-function style(text, size, weight, color, lines) {
-  text.font = face(size, weight)
-  text.textColor = color
-  text.lineLimit = lines
-  text.minimumScaleFactor = 0.75
-  return text
-}
-
-function bookFrieze(width, height) {
-  const ctx = new DrawContext()
-  ctx.size = new Size(width, height)
-  ctx.opaque = false
-  ctx.respectScreenScale = true
-  ctx.setStrokeColor(WHITE)
-  ctx.setLineWidth(1.2)
-
-  const specs = [
-    { w: 10, h: 14 },
-    { w: 8, h: 19 },
-    { w: 12, h: 16 },
-    { w: 9, h: 21 },
-    { w: 13, h: 15 },
-    { w: 8, h: 18 },
-    { w: 11, h: 13 },
-  ]
-  const gap = 5
-  let total = -gap
-  specs.forEach(function (spec) {
-    total += spec.w + gap
-  })
-  let x = Math.round((width - total) / 2)
-  const base = height - 1
-  specs.forEach(function (spec) {
-    const y = base - spec.h
-    const outline = new Path()
-    outline.addRoundedRect(new Rect(x + 0.5, y + 0.5, spec.w, spec.h), 1, 1)
-    ctx.addPath(outline)
-    ctx.strokePath()
-    const spine = new Path()
-    spine.move(new Point(x + 2.6, y + 1.5))
-    spine.addLine(new Point(x + 2.6, y + spec.h - 1))
-    ctx.addPath(spine)
-    ctx.strokePath()
-    x += spec.w + gap
-  })
-  return ctx.getImage()
-}
-
-function ruleImage(width) {
-  const height = 12
-  const ctx = new DrawContext()
-  ctx.size = new Size(width, height)
-  ctx.opaque = false
-  ctx.respectScreenScale = true
-  ctx.setStrokeColor(WHITE)
-  ctx.setFillColor(WHITE)
-  ctx.setLineWidth(0.8)
-  const mid = width / 2
-  const y = height / 2
-  const left = new Path()
-  left.move(new Point(0, y))
-  left.addLine(new Point(mid - 12, y))
-  ctx.addPath(left)
-  ctx.strokePath()
-  const right = new Path()
-  right.move(new Point(mid + 12, y))
-  right.addLine(new Point(width, y))
-  ctx.addPath(right)
-  ctx.strokePath()
-  const diamond = new Path()
-  diamond.move(new Point(mid, 1.5))
-  diamond.addLine(new Point(mid + 5.5, y))
-  diamond.addLine(new Point(mid, height - 1.5))
-  diamond.addLine(new Point(mid - 5.5, y))
-  diamond.closeSubpath()
-  ctx.addPath(diamond)
+function fillRound(ctx, x, y, w, h, hex, radius) {
+  const path = new Path()
+  path.addRoundedRect(new Rect(x, y, w, h), radius, radius)
+  ctx.addPath(path)
+  ctx.setFillColor(paint(hex))
   ctx.fillPath()
-  return ctx.getImage()
 }
 
-function barImage(fraction, width) {
-  const h = 8
-  const ctx = new DrawContext()
-  ctx.size = new Size(width, h)
-  ctx.opaque = false
-  ctx.respectScreenScale = true
-  const track = new Path()
-  track.addRoundedRect(new Rect(0, 0, width, h), h / 2, h / 2)
-  ctx.addPath(track)
-  ctx.setFillColor(TRACK)
+function strokeRound(ctx, x, y, w, h, hex, radius, weight) {
+  const path = new Path()
+  path.addRoundedRect(new Rect(x, y, w, h), radius, radius)
+  ctx.addPath(path)
+  ctx.setStrokeColor(paint(hex))
+  ctx.setLineWidth(weight)
+  ctx.strokePath()
+}
+
+function fillBox(ctx, x, y, w, h, hex) {
+  const path = new Path()
+  path.addRect(new Rect(x, y, w, h))
+  ctx.addPath(path)
+  ctx.setFillColor(paint(hex))
   ctx.fillPath()
-  const fw = Math.round(width * Math.max(0, Math.min(1, fraction)))
-  if (fw > 1) {
-    const fill = new Path()
-    fill.addRoundedRect(new Rect(0, 0, Math.max(fw, 4), h), h / 2, h / 2)
-    ctx.addPath(fill)
-    ctx.setFillColor(WHITE)
-    ctx.fillPath()
+}
+
+function strokeBox(ctx, x, y, w, h, hex, weight) {
+  const path = new Path()
+  path.addRect(new Rect(x, y, w, h))
+  ctx.addPath(path)
+  ctx.setStrokeColor(paint(hex))
+  ctx.setLineWidth(weight)
+  ctx.strokePath()
+}
+
+function book(ctx, x, y, w, h, fill, band) {
+  fillRound(ctx, x, y, w, h, fill, 2)
+  if (band && h > 16) fillBox(ctx, x + 3, y + 7, Math.max(1, w - 6), 5, band)
+  if (h > 10 && w > 8) fillBox(ctx, x + 3, y + 3, 3, Math.max(1, h - 6), STRIPE)
+  strokeRound(ctx, x, y, w, h, INK, 2, 3)
+}
+
+function row(ctx, shelfY, x0, x1, heights, widths) {
+  let x = x0
+  let i = 0
+  while (x + 14 < x1) {
+    const w = widths[i % widths.length]
+    if (x + w > x1) break
+    const h = heights[i % heights.length]
+    const pair = BOOKS[(i * 3) % BOOKS.length]
+    book(ctx, x, shelfY - h, w, h, pair[0], pair[1])
+    x += w + 3
+    i += 1
   }
+}
+
+function plank(ctx, x, y, w, h) {
+  fillBox(ctx, x, y, w, h, WOOD)
+  fillBox(ctx, x + 3, y + 2, w - 6, 3, HIGH)
+  strokeBox(ctx, x, y, w, h, INK, 3)
+}
+
+function centerText(ctx, text, x, y, w, h, size, color) {
+  ctx.setFont(Font.boldSystemFont(size))
+  ctx.setTextColor(paint(color))
+  ctx.setTextAlignedCenter()
+  ctx.drawTextInRect(String(text), new Rect(x, y, w, h))
+}
+
+function canvas(w, h) {
+  const ctx = new DrawContext()
+  ctx.size = new Size(w, h)
+  ctx.opaque = true
+  ctx.respectScreenScale = true
+  fillBox(ctx, 0, 0, w, h, WALL)
+  return ctx
+}
+
+function drawLarge(count) {
+  const ctx = canvas(338, 354)
+  fillRound(ctx, 28, 26, 282, 274, BACK, 4)
+  strokeRound(ctx, 28, 26, 282, 274, INK, 4, 3)
+  row(ctx, 108, 40, 298, [52, 40, 68, 36, 60, 46, 32, 56], [20, 15, 24, 17, 19, 14, 22])
+  row(ctx, 286, 40, 298, [44, 58, 36, 50, 42, 62, 34], [17, 21, 14, 23, 16, 19])
+  plank(ctx, 24, 108, 290, 13)
+  plank(ctx, 24, 286, 290, 13)
+  fillRound(ctx, 14, 16, 20, 292, WOOD_DARK, 3)
+  strokeRound(ctx, 14, 16, 20, 292, INK, 3, 3)
+  fillRound(ctx, 304, 16, 20, 292, WOOD_DARK, 3)
+  strokeRound(ctx, 304, 16, 20, 292, INK, 3, 3)
+  fillRound(ctx, 10, 6, 318, 20, WOOD, 4)
+  strokeRound(ctx, 10, 6, 318, 20, INK, 4, 3)
+  fillBox(ctx, 16, 10, 306, 5, HIGH)
+  fillRound(ctx, 10, 296, 318, 22, WOOD_DEEP, 3)
+  strokeRound(ctx, 10, 296, 318, 22, INK, 3, 3)
+  fillRound(ctx, 86, 128, 166, 90, PAPER, 8)
+  strokeRound(ctx, 86, 128, 166, 90, INK, 8, 4)
+  centerText(ctx, count, 86, 136, 166, 58, 54, INK)
+  centerText(ctx, "of 70 books", 86, 190, 166, 22, 15, INK)
+  centerText(ctx, "Stretch multiple times a week", 8, 324, 322, 16, 13, INK)
+  centerText(ctx, "Learn acupressure points and uses", 8, 340, 322, 14, 12, INK)
   return ctx.getImage()
 }
 
-function addFrieze(widget, width, height) {
-  const image = widget.addImage(bookFrieze(width, height))
-  image.imageSize = new Size(width, height)
-  image.centerAlignImage()
+function drawMedium(count) {
+  const ctx = canvas(338, 158)
+  fillRound(ctx, 26, 22, 286, 114, BACK, 3)
+  strokeRound(ctx, 26, 22, 286, 114, INK, 3, 3)
+  row(ctx, 124, 36, 108, [52, 40, 64, 36], [16, 20, 14])
+  row(ctx, 124, 230, 304, [60, 44, 54, 38], [18, 14, 20])
+  plank(ctx, 22, 124, 294, 12)
+  fillRound(ctx, 12, 14, 18, 128, WOOD_DARK, 3)
+  strokeRound(ctx, 12, 14, 18, 128, INK, 3, 3)
+  fillRound(ctx, 308, 14, 18, 128, WOOD_DARK, 3)
+  strokeRound(ctx, 308, 14, 18, 128, INK, 3, 3)
+  fillRound(ctx, 8, 6, 322, 18, WOOD, 3)
+  strokeRound(ctx, 8, 6, 322, 18, INK, 3, 3)
+  fillBox(ctx, 14, 9, 310, 4, HIGH)
+  fillRound(ctx, 8, 132, 322, 20, WOOD_DEEP, 3)
+  strokeRound(ctx, 8, 132, 322, 20, INK, 3, 3)
+  fillRound(ctx, 112, 32, 114, 86, PAPER, 7)
+  strokeRound(ctx, 112, 32, 114, 86, INK, 7, 4)
+  centerText(ctx, count, 112, 38, 114, 52, 44, INK)
+  centerText(ctx, "of 70", 112, 88, 114, 20, 14, INK)
+  return ctx.getImage()
 }
 
-function addRule(widget, width) {
-  const image = widget.addImage(ruleImage(width))
-  image.imageSize = new Size(width, 12)
-  image.centerAlignImage()
+function drawSmall(count) {
+  const ctx = canvas(158, 158)
+  fillRound(ctx, 22, 20, 114, 118, BACK, 3)
+  strokeRound(ctx, 22, 20, 114, 118, INK, 3, 3)
+  row(ctx, 58, 30, 128, [28, 22, 34], [14, 12, 16])
+  plank(ctx, 18, 58, 122, 10)
+  fillRound(ctx, 10, 12, 14, 134, WOOD_DARK, 2)
+  strokeRound(ctx, 10, 12, 14, 134, INK, 2, 3)
+  fillRound(ctx, 134, 12, 14, 134, WOOD_DARK, 2)
+  strokeRound(ctx, 134, 12, 14, 134, INK, 2, 3)
+  fillRound(ctx, 6, 6, 146, 14, WOOD, 3)
+  strokeRound(ctx, 6, 6, 146, 14, INK, 3, 3)
+  fillRound(ctx, 6, 136, 146, 16, WOOD_DEEP, 2)
+  strokeRound(ctx, 6, 136, 146, 16, INK, 2, 3)
+  fillRound(ctx, 32, 74, 94, 56, PAPER, 6)
+  strokeRound(ctx, 32, 74, 94, 56, INK, 6, 3)
+  centerText(ctx, count, 32, 76, 94, 34, 30, INK)
+  centerText(ctx, "of 70", 32, 106, 94, 16, 12, INK)
+  return ctx.getImage()
 }
 
-function addBar(widget, fraction, width) {
-  const image = widget.addImage(barImage(fraction, width))
-  image.imageSize = new Size(width, 5)
-  image.centerAlignImage()
-}
-
-function addNotes(widget, size, center) {
-  NOTES.forEach(function (note) {
-    const line = style(widget.addText("—  " + note), size, "italic", WHITE, 2)
-    if (center) line.centerAlignText()
-  })
-}
-
-function fillSmall(widget, data) {
-  addFrieze(widget, 120, 22)
-  widget.addSpacer(6)
-  const number = style(widget.addText(String(data.books.length)), 68, "bold", WHITE, 1)
-  number.centerAlignText()
-  number.minimumScaleFactor = 0.9
-  const of = style(widget.addText("of " + GOAL), 18, "italic", WHITE, 1)
-  of.centerAlignText()
-}
-
-function fillMedium(widget, data) {
-  addFrieze(widget, 300, 20)
-  widget.addSpacer(6)
-  const row = widget.addStack()
-  row.layoutHorizontally()
-  row.centerAlignContent()
-
-  const left = row.addStack()
-  left.layoutVertically()
-  left.size = new Size(112, 0)
-  const number = style(left.addText(String(data.books.length)), 62, "bold", WHITE, 1)
-  number.centerAlignText()
-  number.minimumScaleFactor = 0.9
-  const of = style(left.addText("of " + GOAL), 16, "italic", WHITE, 1)
-  of.centerAlignText()
-
-  row.addSpacer(10)
-  const right = row.addStack()
-  right.layoutVertically()
-  addNotes(right, 16, false)
-  right.addSpacer(4)
-  style(right.addText(pace(data.books.length, new Date())), 14, "italic", DIM, 2)
-}
-
-function fillLarge(widget, data) {
-  const now = new Date()
-  const width = 290
-  addFrieze(widget, width, 24)
-  widget.addSpacer(8)
-  const number = style(widget.addText(String(data.books.length)), 104, "bold", WHITE, 1)
-  number.centerAlignText()
-  number.minimumScaleFactor = 0.85
-  const of = style(widget.addText("of " + GOAL), 22, "italic", WHITE, 1)
-  of.centerAlignText()
-  widget.addSpacer(2)
-  const goal = style(widget.addText("Read 70 books by June 13th"), 18, "italic", WHITE, 2)
-  goal.centerAlignText()
-  widget.addSpacer(8)
-  addBar(widget, data.books.length / GOAL, width)
-  widget.addSpacer(6)
-  const paceLine = style(widget.addText(pace(data.books.length, now)), 16, "italic", WHITE, 2)
-  paceLine.centerAlignText()
-  if (data.books.length) {
-    const last = style(widget.addText(data.books[data.books.length - 1].title), 16, "italic", DIM, 2)
-    last.centerAlignText()
-  }
-  widget.addSpacer(10)
-  addRule(widget, width)
-  widget.addSpacer(8)
-  addNotes(widget, 18, true)
+function drawWidgetImage(family, count) {
+  if (family === "small") return drawSmall(count)
+  if (family === "medium") return drawMedium(count)
+  return drawLarge(count)
 }
 
 function buildAccessory(data, family) {
   const widget = new ListWidget()
-  if (family === "accessoryCircular") {
-    const number = widget.addText(String(data.books.length))
-    number.font = face(24, "bold")
-    number.centerAlignText()
-    const label = widget.addText("of " + GOAL)
-    label.font = face(10, "italic")
-    label.centerAlignText()
-    return widget
-  }
   if (family === "accessoryInline") {
     widget.addText(data.books.length + " of " + GOAL + " books")
     return widget
   }
-  const number = style(widget.addText(data.books.length + " of " + GOAL), 16, "bold", Color.white(), 1)
+  const number = widget.addText(String(data.books.length))
+  number.font = Font.boldSystemFont(22)
   number.centerAlignText()
-  const line = style(widget.addText("Read 70 books by June 13th"), 13, "italic", Color.white(), 1)
-  line.centerAlignText()
+  const label = widget.addText("of " + GOAL)
+  label.font = Font.systemFont(11)
+  label.centerAlignText()
   return widget
 }
 
 function buildWidget(data, family) {
-  const kind = family || config.widgetFamily || "medium"
+  const kind = family || config.widgetFamily || "large"
   if (String(kind).indexOf("accessory") === 0) return buildAccessory(data, kind)
-
   const widget = new ListWidget()
-  widget.backgroundColor = new Color("#000000")
-  widget.setPadding(kind === "small" ? 12 : 14, 16, 12, 16)
-
-  if (kind === "small") fillSmall(widget, data)
-  else if (kind === "medium") fillMedium(widget, data)
-  else fillLarge(widget, data)
-
+  widget.backgroundImage = drawWidgetImage(kind, data.books.length)
+  widget.setPadding(0, 0, 0, 0)
   widget.addSpacer()
   widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000)
   widget.url = URLScheme.forRunningScript()
+  return widget
+}
+
+function errorWidget(message) {
+  const widget = new ListWidget()
+  widget.backgroundColor = paint(PAPER)
+  const text = widget.addText(String(message))
+  text.font = Font.systemFont(12)
+  text.textColor = paint(INK)
   return widget
 }
 
@@ -347,8 +321,8 @@ async function removeBook(data) {
     const alert = new Alert()
     alert.title = "Remove a book"
     alert.message = books.length + " of " + GOAL
-    slice.forEach(function (book) {
-      alert.addDestructiveAction(book.title)
+    slice.forEach(function (bookItem) {
+      alert.addDestructiveAction(bookItem.title)
     })
     const extra = []
     if (page < pages - 1) extra.push("older")
@@ -361,8 +335,8 @@ async function removeBook(data) {
     if (choice < 0) return
     if (choice < slice.length) {
       const id = slice[choice].id
-      data.books = data.books.filter(function (book) {
-        return book.id !== id
+      data.books = data.books.filter(function (bookItem) {
+        return bookItem.id !== id
       })
       save(data)
       continue
@@ -424,16 +398,8 @@ try {
     await runApp()
   }
 } catch (error) {
-  if (config.runsInWidget) {
-    const widget = new ListWidget()
-    widget.backgroundColor = new Color("#000000")
-    const text = widget.addText(String(error))
-    text.font = Font.systemFont(12)
-    text.textColor = Color.red()
-    Script.setWidget(widget)
-  } else {
-    await notify("Something went wrong", String(error))
-  }
+  if (config.runsInWidget) Script.setWidget(errorWidget(error))
+  else await notify("Something went wrong", String(error))
 }
 
 Script.complete()
